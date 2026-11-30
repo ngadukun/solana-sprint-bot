@@ -19,10 +19,12 @@ Wire protocol (agent-fun/replay/v2, newline-delimited JSON on stdio):
 Strategy, in one paragraph: ride early, broad-based momentum and get out
 fast — but only on coins that have already proved real traction. A coin
 becomes a candidate only once enough strangers are buying it: its price
-must be up 35% over its last fifteen trades and still rising 12% over
-its last five, most of the recent flow must be buys, at least twenty-five
-different wallets must have bought recently, and its bonding curve must
-already hold 25 SOL of real reserves. We buy a small, reserves-scaled
+must be up 30% over its last fifteen trades and still rising 12% over
+its last five, most of the recent flow must be buys, at least twenty
+different wallets must have bought recently, no single wallet may supply
+half the recent buy flow, real SOL in the curve must be up 15% over the
+same window, and its bonding curve must already hold 15 SOL of real
+reserves. We buy a small, reserves-scaled
 slice (never more than 0.9% of the coin's real SOL reserves, never less
 than 0.05 SOL, never more than 1 SOL) and hold at most five coins at
 once. Every position carries a take-profit (+150%), a stop-loss (-10%),
@@ -50,7 +52,7 @@ LAMPORTS_PER_SOL = 1_000_000_000
 MIN_BUY_LAMPORTS = 50_000_000        # 0.05 SOL: clears the 0.01 SOL round-trip floor with room for fees
 MAX_BUY_LAMPORTS = 1_000_000_000     # 1.00 SOL: biggest single bet
 SIZE_BPS_OF_REAL_RESERVES = 90       # buy at most 0.9% of real SOL reserves (cap is 1%)
-MIN_REAL_RESERVES_LAMPORTS = 25_000_000_000  # 25 SOL in the curve: only coins with real traction
+MIN_REAL_RESERVES_LAMPORTS = 15_000_000_000  # 15 SOL in the curve: only coins with real traction
 CASH_BUFFER_LAMPORTS = 200_000_000   # 0.20 SOL kept unspent
 
 # --- entry filters ----------------------------------------------------------
@@ -58,10 +60,12 @@ MIN_TRADES = 12                      # trades seen before a coin can be bought
 WINDOW_TRADES = 40                   # rolling window kept per coin
 REF_LAG = 15                         # momentum measured over the last 15 trades
 FAST_LAG = 5                         # ... and confirmed over the last 5
-ENTRY_GAIN = 0.35                    # +35% over the last 15 trades: a real breakout only
+ENTRY_GAIN = 0.30                    # +30% over the last 15 trades: a real breakout only
 FAST_GAIN = 0.12                     # +12% over the last 5 trades
 MIN_BUY_SHARE = 0.60                 # buys must be >= 60% of recent SOL flow
-MIN_BUYERS = 25                      # ... from at least 25 distinct wallets
+MIN_BUYERS = 20                      # ... from at least 20 distinct wallets
+MAX_WHALE_SHARE = 0.50               # no single wallet may supply half the recent buy flow
+MIN_RESERVE_GROWTH = 0.15            # real SOL reserves must be up 15% over the same window
 MAX_GAIN_FROM_FIRST = 5.0            # skip a coin already up >5x from first sight
 MAX_BUYS_PER_BATCH = 3               # never chase more than 3 new coins per batch
 
@@ -112,8 +116,10 @@ class Coin:
         self.trades = deque(maxlen=WINDOW_TRADES)
         self.last_exit_time = None
 
-    def note_trade(self, price, is_buy, sol_lamports, user, slot, when):
-        self.trades.appendleft((price, is_buy, sol_lamports, user))
+    def note_trade(self, price, is_buy, sol_lamports, user, slot, when,
+                   real_reserves):
+        self.trades.appendleft((price, is_buy, sol_lamports, user,
+                                real_reserves))
         self.last_price = price
         self.last_slot = slot
         self.last_time = when
@@ -127,20 +133,32 @@ class Coin:
             return None
         return self.last_price / self.trades[lag][0] - 1.0
 
+    def reserve_growth_since(self, lag):
+        """Real SOL reserves now vs `lag` trades ago; None when too few."""
+        if len(self.trades) <= lag:
+            return None
+        old = self.trades[lag][4]
+        if old <= 0:
+            return None
+        return self.real_reserves / old - 1.0
+
     def recent_flow(self):
-        """(buy share of SOL flow, distinct buyers) over the kept window."""
+        """(buy share of SOL flow, distinct buyers, top buyer share of buys)."""
         buy_sol = 0
         sell_sol = 0
         buyers = set()
-        for _price, is_buy, sol, user in self.trades:
+        per_buyer = {}
+        for _price, is_buy, sol, user, _rsol in self.trades:
             if is_buy:
                 buy_sol += sol
                 buyers.add(user)
+                per_buyer[user] = per_buyer.get(user, 0) + sol
             else:
                 sell_sol += sol
         total = buy_sol + sell_sol
         share = (buy_sol / total) if total > 0 else 0.0
-        return share, len(buyers)
+        top = (max(per_buyer.values()) / buy_sol) if buy_sol > 0 else 0.0
+        return share, len(buyers), top
 
 
 class Position:
@@ -221,7 +239,7 @@ class Bot:
                     coin = Coin(price, slot, when)
                     self.coins[mint] = coin
                 coin.note_trade(price, bool(ev.get("is_buy")), sol,
-                                ev.get("user", ""), slot, when)
+                                ev.get("user", ""), slot, when, rsol)
                 coin.real_reserves = rsol
                 if mint not in seen_touched:
                     seen_touched.add(mint)
@@ -436,8 +454,13 @@ class Bot:
         fast = coin.gain_since(FAST_LAG)
         if fast is None or fast < FAST_GAIN:
             return None
-        share, buyers = coin.recent_flow()
+        growth = coin.reserve_growth_since(REF_LAG)
+        if growth is None or growth < MIN_RESERVE_GROWTH:
+            return None
+        share, buyers, whale = coin.recent_flow()
         if share < MIN_BUY_SHARE or buyers < MIN_BUYERS:
+            return None
+        if whale > MAX_WHALE_SHARE:
             return None
         if coin.last_exit_time is not None:
             if self.now - coin.last_exit_time < REENTRY_COOLDOWN_SECONDS:

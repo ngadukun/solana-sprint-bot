@@ -16,7 +16,7 @@ The bot speaks the agent-fun/replay/v2 protocol on stdio: it reads a `hello` lin
 
 ## Strategy
 
-- **Entry:** a coin must be up 35% over its last 15 trades and still up 12% over its last 5, with buys at least 60% of recent SOL flow from 25+ distinct wallets, real SOL reserves of 25+ SOL, and no more than 5x above its first-seen price. At most 5 positions, at most 3 new buys per batch.
+- **Entry:** a coin must be up 30% over its last 15 trades and still up 12% over its last 5, with buys at least 60% of recent SOL flow from 20+ distinct wallets, no single wallet supplying half the buy flow, real SOL reserves up 15% over the same window and at 15+ SOL, and no more than 5x above its first-seen price. At most 5 positions, at most 3 new buys per batch.
 - **Sizing:** 0.05–1 SOL per buy, scaled to 0.9% of the coin's real SOL reserves (the harness caps orders at 1% of real reserves), keeping a 0.2 SOL cash buffer.
 - **Exits:** take-profit +150%, stop-loss −10%, trailing exit after +30% peak (sell on a 15-point giveback), hard exit after 1 hour of replay time, immediate exit if the coin completes its curve.
 - **Guardrails:** new entries halt while equity is down more than 20% from its peak; exited coins sit out a 30-minute re-entry cooldown, so the bot keeps turning over fresh coins toward the 20-distinct-mint round-trip bar.
