@@ -25,9 +25,9 @@ different wallets must have bought recently, and its bonding curve must
 already hold 15 SOL of real reserves. We buy a small, reserves-scaled
 slice (never more than 0.9% of the coin's real SOL reserves, never less
 than 0.05 SOL, never more than 1 SOL) and hold at most five coins at
-once. Every position carries a take-profit (+150%), a stop-loss (-10%),
-a trailing exit (give back 15 points once up 30%), and a hard time exit
-(one hour of replay time), so a dead coin is sold instead of
+once. Every position carries a take-profit (+150%), a stop-loss (-8%),
+a trailing exit (give back 20 points once up 50%), and a hard time exit
+(ninety minutes of replay time), so a dead coin is sold instead of
 ridden to zero. Orders are tracked as pending until their
 fill arrives, so a slow fill never stacks duplicate buys or sells of
 the same coins. New entries halt while the account is down
@@ -67,10 +67,10 @@ MAX_BUYS_PER_BATCH = 3               # never chase more than 3 new coins per bat
 
 # --- exits ------------------------------------------------------------------
 TAKE_PROFIT = 1.50                   # +150% from entry cost -> sell everything
-STOP_LOSS = -0.10                    # -10% from entry cost -> sell everything
-TRAIL_TRIGGER = 0.30                 # once up 30%, arm the trailing exit
-TRAIL_GIVEBACK = 0.15                # ... sell if it falls 15 points off its peak
-MAX_HOLD_SECONDS = 3600              # one hour of replay time, then sell
+STOP_LOSS = -0.08                    # -8% from entry cost -> sell everything
+TRAIL_TRIGGER = 0.50                 # once up 50%, arm the trailing exit
+TRAIL_GIVEBACK = 0.20                # ... sell if it falls 20 points off its peak
+MAX_HOLD_SECONDS = 5400              # ninety minutes of replay time, then sell
 REENTRY_COOLDOWN_SECONDS = 1800      # after an exit, leave the coin alone 30 min
 
 # --- account guard ------------------------------------------------------------
