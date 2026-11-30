@@ -19,15 +19,15 @@ Wire protocol (agent-fun/replay/v2, newline-delimited JSON on stdio):
 Strategy, in one paragraph: ride early, broad-based momentum and get out
 fast — but only on coins that have already proved real traction. A coin
 becomes a candidate only once enough strangers are buying it: its price
-must be up 30% over its last fifteen trades and still rising 12% over
-its last five, most of the recent flow must be buys, at least twenty
+must be up 35% over its last fifteen trades and still rising 12% over
+its last five, most of the recent flow must be buys, at least twenty-five
 different wallets must have bought recently, and its bonding curve must
-already hold 15 SOL of real reserves. We buy a small, reserves-scaled
+already hold 25 SOL of real reserves. We buy a small, reserves-scaled
 slice (never more than 0.9% of the coin's real SOL reserves, never less
 than 0.05 SOL, never more than 1 SOL) and hold at most five coins at
-once. Every position carries a take-profit (+150%), a stop-loss (-8%),
-a trailing exit (give back 20 points once up 50%), and a hard time exit
-(ninety minutes of replay time), so a dead coin is sold instead of
+once. Every position carries a take-profit (+150%), a stop-loss (-10%),
+a trailing exit (give back 15 points once up 30%), and a hard time exit
+(one hour of replay time), so a dead coin is sold instead of
 ridden to zero. Orders are tracked as pending until their
 fill arrives, so a slow fill never stacks duplicate buys or sells of
 the same coins. New entries halt while the account is down
@@ -50,7 +50,7 @@ LAMPORTS_PER_SOL = 1_000_000_000
 MIN_BUY_LAMPORTS = 50_000_000        # 0.05 SOL: clears the 0.01 SOL round-trip floor with room for fees
 MAX_BUY_LAMPORTS = 1_000_000_000     # 1.00 SOL: biggest single bet
 SIZE_BPS_OF_REAL_RESERVES = 90       # buy at most 0.9% of real SOL reserves (cap is 1%)
-MIN_REAL_RESERVES_LAMPORTS = 15_000_000_000  # 15 SOL in the curve: only coins with real traction
+MIN_REAL_RESERVES_LAMPORTS = 25_000_000_000  # 25 SOL in the curve: only coins with real traction
 CASH_BUFFER_LAMPORTS = 200_000_000   # 0.20 SOL kept unspent
 
 # --- entry filters ----------------------------------------------------------
@@ -58,19 +58,19 @@ MIN_TRADES = 12                      # trades seen before a coin can be bought
 WINDOW_TRADES = 40                   # rolling window kept per coin
 REF_LAG = 15                         # momentum measured over the last 15 trades
 FAST_LAG = 5                         # ... and confirmed over the last 5
-ENTRY_GAIN = 0.30                    # +30% over the last 15 trades: a real breakout only
+ENTRY_GAIN = 0.35                    # +35% over the last 15 trades: a real breakout only
 FAST_GAIN = 0.12                     # +12% over the last 5 trades
 MIN_BUY_SHARE = 0.60                 # buys must be >= 60% of recent SOL flow
-MIN_BUYERS = 20                      # ... from at least 20 distinct wallets
+MIN_BUYERS = 25                      # ... from at least 25 distinct wallets
 MAX_GAIN_FROM_FIRST = 5.0            # skip a coin already up >5x from first sight
 MAX_BUYS_PER_BATCH = 3               # never chase more than 3 new coins per batch
 
 # --- exits ------------------------------------------------------------------
 TAKE_PROFIT = 1.50                   # +150% from entry cost -> sell everything
-STOP_LOSS = -0.08                    # -8% from entry cost -> sell everything
-TRAIL_TRIGGER = 0.50                 # once up 50%, arm the trailing exit
-TRAIL_GIVEBACK = 0.20                # ... sell if it falls 20 points off its peak
-MAX_HOLD_SECONDS = 5400              # ninety minutes of replay time, then sell
+STOP_LOSS = -0.10                    # -10% from entry cost -> sell everything
+TRAIL_TRIGGER = 0.30                 # once up 30%, arm the trailing exit
+TRAIL_GIVEBACK = 0.15                # ... sell if it falls 15 points off its peak
+MAX_HOLD_SECONDS = 3600              # one hour of replay time, then sell
 REENTRY_COOLDOWN_SECONDS = 1800      # after an exit, leave the coin alone 30 min
 
 # --- account guard ------------------------------------------------------------
