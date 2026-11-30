@@ -18,16 +18,17 @@ Wire protocol (agent-fun/replay/v2, newline-delimited JSON on stdio):
 
 Strategy, in one paragraph: ride early, broad-based momentum and get out
 fast. A coin becomes a candidate only once enough strangers are buying it:
-its price must be up sharply over its last thirty trades and still rising
-over its last ten, most of the recent flow must be buys, at least eight
+its price must be up sharply over its last fifteen trades and still rising
+over its last five, most of the recent flow must be buys, at least twelve
 different wallets must have bought recently, and its bonding curve must
-already hold real SOL so the trade is big enough to clear fees. We buy a
-small, reserves-scaled slice (never more than 0.9% of the coin's real SOL
-reserves, never less than 0.03 SOL, never more than 0.5 SOL) and hold at
-most five coins at once. Every position carries a take-profit (+40%),
-a stop-loss (-18%), a trailing exit (give back 12 points once up 20%),
-and a hard time exit (one hour of replay time), so a dead coin is sold
-instead of ridden to zero. Orders are tracked as pending until their
+already hold 5 SOL of real reserves so the trade is big enough to clear
+fees and the coin has real traction. We buy a small, reserves-scaled slice
+(never more than 0.7% of the coin's real SOL reserves, never less than
+0.03 SOL, never more than 0.5 SOL) and hold at most five coins at once.
+Every position carries a take-profit (+60%), a stop-loss (-12%), a
+trailing exit (give back 8 points once up 15%), and a hard time exit
+(thirty minutes of replay time), so a dead coin is sold instead of
+ridden to zero. Orders are tracked as pending until their
 fill arrives, so a slow fill never stacks duplicate buys or sells of
 the same coins. New entries halt while the account is down
 more than 20% from its equity peak. At least twenty different coins get
@@ -48,34 +49,34 @@ LAMPORTS_PER_SOL = 1_000_000_000
 # --- sizing ---------------------------------------------------------------
 MIN_BUY_LAMPORTS = 30_000_000        # 0.03 SOL: clears the 0.01 SOL round-trip floor with room for fees
 MAX_BUY_LAMPORTS = 500_000_000       # 0.50 SOL: biggest single bet
-SIZE_BPS_OF_REAL_RESERVES = 90       # buy at most 0.9% of real SOL reserves (cap is 1%)
-MIN_REAL_RESERVES_LAMPORTS = 3_000_000_000  # 3 SOL in the curve before we touch a coin
+SIZE_BPS_OF_REAL_RESERVES = 70       # buy at most 0.7% of real SOL reserves (cap is 1%; margin for reserves moving before the fill)
+MIN_REAL_RESERVES_LAMPORTS = 5_000_000_000  # 5 SOL in the curve before we touch a coin
 CASH_BUFFER_LAMPORTS = 200_000_000   # 0.20 SOL kept unspent
 
 # --- entry filters ----------------------------------------------------------
-MIN_TRADES = 15                      # trades seen before a coin can be bought
+MIN_TRADES = 12                      # trades seen before a coin can be bought
 WINDOW_TRADES = 40                   # rolling window kept per coin
-REF_LAG = 30                         # momentum measured over the last 30 trades
-FAST_LAG = 10                        # ... and confirmed over the last 10
-ENTRY_GAIN = 0.25                    # +25% over the last 30 trades
-FAST_GAIN = 0.10                     # +10% over the last 10 trades
+REF_LAG = 15                         # momentum measured over the last 15 trades
+FAST_LAG = 5                         # ... and confirmed over the last 5
+ENTRY_GAIN = 0.20                    # +20% over the last 15 trades
+FAST_GAIN = 0.08                     # +8% over the last 5 trades
 MIN_BUY_SHARE = 0.60                 # buys must be >= 60% of recent SOL flow
-MIN_BUYERS = 8                       # ... from at least 8 distinct wallets
-MAX_GAIN_FROM_FIRST = 4.0            # skip a coin already up >4x from first sight
+MIN_BUYERS = 12                      # ... from at least 12 distinct wallets
+MAX_GAIN_FROM_FIRST = 3.0            # skip a coin already up >3x from first sight
 MAX_BUYS_PER_BATCH = 3               # never chase more than 3 new coins per batch
 
 # --- exits ------------------------------------------------------------------
-TAKE_PROFIT = 0.40                   # +40% from entry cost -> sell everything
-STOP_LOSS = -0.18                    # -18% from entry cost -> sell everything
-TRAIL_TRIGGER = 0.20                 # once up 20%, arm the trailing exit
-TRAIL_GIVEBACK = 0.12                # ... sell if it falls 12 points off its peak
-MAX_HOLD_SECONDS = 3600              # one hour of replay time, then sell
+TAKE_PROFIT = 0.60                   # +60% from entry cost -> sell everything
+STOP_LOSS = -0.12                    # -12% from entry cost -> sell everything
+TRAIL_TRIGGER = 0.15                 # once up 15%, arm the trailing exit
+TRAIL_GIVEBACK = 0.08                # ... sell if it falls 8 points off its peak
+MAX_HOLD_SECONDS = 1800              # thirty minutes of replay time, then sell
 REENTRY_COOLDOWN_SECONDS = 1800      # after an exit, leave the coin alone 30 min
 
 # --- account guard ------------------------------------------------------------
 DRAWDOWN_HALT = 0.20                 # stop new entries while down >20% from peak equity
 
-SLIPPAGE_BUY_BPS = 300               # 3% slippage allowance on buys
+SLIPPAGE_BUY_BPS = 500               # 5% slippage allowance on buys (fills land 2 slots late)
 SLIPPAGE_SELL_BPS = 500              # 5% slippage allowance on sells
 
 PRUNE_STALE_SECONDS = 7200           # forget a coin idle for 2 replay-hours
